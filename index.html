@@ -146,6 +146,13 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 .game .x{padding:10px;color:var(--mute);font-size:18px}
 #resumeCard{max-width:640px;margin-bottom:14px}
 #resumeCard .game{background:linear-gradient(90deg,#3b2a66,var(--panel));box-shadow:0 0 0 1px var(--accent)}
+.padhelp{font-size:13px;color:var(--mute);margin:0;line-height:1.6}
+body.pad-mode #controls .ctl:not(#quick){display:none}
+body.pad-mode #controls{flex:0 0 52px;min-height:52px}
+@media not all and (orientation:landscape) and (max-height:600px){
+  body.pad-mode #quick{top:8px}
+  body.pad-mode #screenWrap{flex:1}
+}
 .empty{color:var(--mute);text-align:center;padding:20px}
 .note{font-size:12px;color:var(--mute);margin-top:18px;max-width:640px}
 #toast{position:fixed;left:50%;top:calc(56px + var(--safe-t));transform:translateX(-50%);z-index:40;
@@ -229,6 +236,11 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <button class="btn" id="importState">⤵ Import save file</button>
     </div>
 
+    <h3>Controller</h3>
+    <p class="padhelp">D-pad / stick · A, B · Menu = Start · View = Select<br>
+    RT hold = fast-forward · RB = toggle fast-forward<br>
+    LB = quick save · LT hold = quick load · View + Menu = this menu · B = resume</p>
+
     <h3>Settings</h3>
     <div class="setting"><span>Fast-forward speed</span>
       <div class="seg" id="ffSpeeds">
@@ -238,6 +250,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
     <div class="setting"><span>Sound <small style="color:var(--mute)">(off saves battery &amp; memory)</small></span><button class="toggle" data-set="audio"></button></div>
     <div class="setting"><span>Vibrate on press <small style="color:var(--mute)">(Android)</small></span><button class="toggle" data-set="haptics"></button></div>
     <div class="setting"><span>Show FPS</span><button class="toggle" data-set="fps"></button></div>
+    <div class="setting"><span>Hide touch buttons when a controller is connected</span><button class="toggle" data-set="padHideTouch"></button></div>
+    <div class="setting"><span>Controller: match button positions <small style="color:var(--mute)">(Xbox A = GB B)</small></span><button class="toggle" data-set="padSwap"></button></div>
     <div class="setting"><span>Button opacity (landscape)</span><input type="range" min="15" max="100" id="opacity"></div>
 
     <h3>Game</h3>
@@ -307,7 +321,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 /* ================= Settings ================= */
 const settings = Object.assign(
-  { ffSpeed: 2, ffMute: false, audio: false, haptics: true, fps: false, opacity: 55 },
+  { ffSpeed: 2, ffMute: false, audio: false, padHideTouch: true, padSwap: false, haptics: true, fps: false, opacity: 55 },
   JSON.parse(localStorage.getItem('pgbc-settings') || '{}'));
 const saveSettings = () => localStorage.setItem('pgbc-settings', JSON.stringify(settings));
 
@@ -740,6 +754,9 @@ function evalTouches(list) {
   mergeKeys();
 }
 function onTouch(e) {
+  if (document.body.classList.contains('pad-mode') && e.type === 'touchstart' && !(e.target.closest && e.target.closest('#quick'))) {
+    touchOverride = true; updateControllerUI(); toast('Touch buttons on'); e.preventDefault(); return;
+  }
   if (e.target.closest && e.target.closest('#quick, #topbar button')) return;
   e.preventDefault();
   if (!running && current && !menuOpen && e.type === 'touchstart') { play(); return; }
@@ -747,7 +764,8 @@ function onTouch(e) {
 }
 ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(t => controls.addEventListener(t, onTouch, { passive: false }));
 // Landscape: controls overlay the screen; also let a tap on the screen resume
-$('#screenWrap').addEventListener('click', () => { if (current && !running && !menuOpen) play(); });
+$('#screenWrap').addEventListener('click', () => {
+  if (document.body.classList.contains('pad-mode')) { touchOverride = true; updateControllerUI(); return; } if (current && !running && !menuOpen) play(); });
 
 // Mouse (desktop testing)
 let mouseDown = false;
@@ -768,24 +786,74 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { if (KEYMAP[e.code]) { keyKeys[KEYMAP[e.code]] = false; mergeKeys(); } });
 
-// Gamepads (Bluetooth controllers)
+// Gamepads (Xbox / Bluetooth controllers, "standard" mapping)
+//  D-pad / left stick = D-pad   A,B = A,B (X=B, Y=A)   Menu = Start   View = Select
+//  RT hold = fast-forward   RB = toggle fast-forward   LB = quick save   LT hold = quick load
+//  View+Menu or Xbox button = app menu (B or Menu closes it)
+const gpPrev = {};               // per-controller previous button states
+let gpCount = 0, ltHeldAt = 0, rtFF = false;
+function gpRumble(gp, ms = 60, mag = 0.4) {
+  try { gp.vibrationActuator && gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: mag, weakMagnitude: mag }); } catch (e) {}
+}
+window.addEventListener('gamepadconnected', e => {
+  toast('🎮 Controller connected', 1800);
+  updateControllerUI();
+});
+window.addEventListener('gamepaddisconnected', () => {
+  toast('Controller disconnected', 1800);
+  setTimeout(updateControllerUI, 50);
+});
+function updateControllerUI() {
+  const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  gpCount = gps.length;
+  const hide = gpCount > 0 && settings.padHideTouch && !touchOverride;
+  document.body.classList.toggle('pad-mode', hide);
+  if (current) layout();
+}
+let touchOverride = false;      // tapping the screen in controller mode brings touch buttons back
 function pollGamepads() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  const before = Object.keys(gpKeys).length;
   for (const k in gpKeys) delete gpKeys[k];
-  let any = false;
+  let n = 0, rtNow = false;
   for (const gp of gps) {
-    if (!gp) continue; any = true;
-    const b = i => gp.buttons[i] && gp.buttons[i].pressed;
-    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-    if (b(0)) gpKeys.A = true; if (b(1)) gpKeys.B = true;
-    if (b(2)) gpKeys.B = true; if (b(3)) gpKeys.A = true;
-    if (b(8)) gpKeys.SELECT = true; if (b(9)) gpKeys.START = true;
-    if (b(12) || ay < -0.5) gpKeys.UP = true; if (b(13) || ay > 0.5) gpKeys.DOWN = true;
-    if (b(14) || ax < -0.5) gpKeys.LEFT = true; if (b(15) || ax > 0.5) gpKeys.RIGHT = true;
-    const ffb = b(7) || b(5);
-    if (ffb !== pollGamepads.ff) { pollGamepads.ff = ffb; if (current) setFF(ffb); }
+    if (!gp || !gp.connected) continue; n++;
+    const prev = gpPrev[gp.index] || [];
+    const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+    const tap = i => b(i) && !prev[i];                    // pressed this frame
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, DZ = 0.45;
+    const swap = settings.padSwap;                       // positional: bottom = B, right = A
+    if (b(0) || b(3)) gpKeys[swap ? 'B' : 'A'] = true;
+    if (b(1) || b(2)) gpKeys[swap ? 'A' : 'B'] = true;
+    if (swap) { if (b(1)) gpKeys.A = true; if (b(0)) gpKeys.B = true; }
+    if (b(12) || ay < -DZ) gpKeys.UP = true;   if (b(13) || ay > DZ) gpKeys.DOWN = true;
+    if (b(14) || ax < -DZ) gpKeys.LEFT = true; if (b(15) || ax > DZ) gpKeys.RIGHT = true;
+    const combo = b(8) && b(9);
+    if (!combo) { if (b(8)) gpKeys.SELECT = true; if (b(9)) gpKeys.START = true; }
+
+    if (menuOpen) {
+      // in the menu: B or Menu resumes the game
+      if (tap(1) || tap(9) || tap(16)) closeMenu();
+    } else if (current) {
+      if ((combo && (tap(8) || tap(9))) || tap(16)) { openMenu(); }
+      if (tap(5)) { setFF(!ffOn); gpRumble(gp, 40, 0.2); }
+      if (b(7)) rtNow = true;
+      if (tap(4)) { saveSlot(0); gpRumble(gp, 80, 0.5); }
+      if (b(6)) {
+        if (!prev[6]) ltHeldAt = performance.now();
+        else if (ltHeldAt && performance.now() - ltHeldAt > 600) { ltHeldAt = 0; loadSlot(0); gpRumble(gp, 120, 0.6); }
+      } else if (prev[6] && ltHeldAt) { ltHeldAt = 0; toast('Hold LT to quick-load'); }
+      if (!running && (tap(0) || tap(9))) play();          // resume from paused overlay
+    } else if (!$('#library').classList.contains('hidden')) {
+      // in the library: A continues the last game
+      if (tap(0) && !$('#resumeCard').classList.contains('hidden')) resumeAuto();
+    }
+    gpPrev[gp.index] = gp.buttons.map(x => x.pressed || x.value > 0.5);
   }
-  if (any) mergeKeys();
+  // RT = hold-to-fast-forward
+  if (rtNow !== rtFF) { rtFF = rtNow; if (current && !menuOpen) setFF(rtNow); }
+  if (n !== gpCount) updateControllerUI();
+  if (n || before) mergeKeys();                          // also clears keys if a controller vanished mid-press
   if (current && running && !menuOpen) WB.setJoypadState(pad);   // keep the core in sync every frame
   requestAnimationFrame(pollGamepads);
 }
@@ -808,9 +876,10 @@ function layout() {
   const land = matchMedia('(orientation:landscape) and (max-height:600px)').matches;
   const vw = window.innerWidth, vh = window.innerHeight;
   let w, h;
-  if (land) { h = vh; w = h * 160 / 144; if (w > vw * 0.62) { w = vw * 0.62; h = w * 144 / 160; } }
+  if (land) { h = vh; w = h * 160 / 144; const cap = document.body.classList.contains('pad-mode') ? 0.95 : 0.62; if (w > vw * cap) { w = vw * cap; h = w * 144 / 160; } }
   else {
-    const maxW = Math.min(vw - 28, 640), maxH = vh * 0.5;
+    const padMode = document.body.classList.contains('pad-mode');
+    const maxW = Math.min(vw - 28, padMode ? 1100 : 640), maxH = padMode ? vh - 130 : vh * 0.5;
     w = maxW; h = w * 144 / 160; if (h > maxH) { h = maxH; w = h * 160 / 144; }
   }
   canvas.style.cssText = `width:${Math.round(w)}px;height:${Math.round(h)}px;image-rendering:pixelated;display:block`;
@@ -878,6 +947,7 @@ $$('#ffSpeeds button').forEach(b => b.onclick = () => { settings.ffSpeed = +b.da
 $$('[data-set]').forEach(t => t.onclick = () => {
   const k = t.dataset.set; settings[k] = !settings[k]; saveSettings(); renderSettings();
   if (k === 'ffMute') applySound();
+  if (k === 'padHideTouch') { touchOverride = false; updateControllerUI(); }
   if (k === 'audio') toggleAudioEngine();
   if (k === 'fps') $('#fpsTag').classList.toggle('hidden', !settings.fps);
 });
