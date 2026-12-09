@@ -147,6 +147,40 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 #resumeCard{max-width:640px;margin-bottom:14px}
 #resumeCard .game{background:linear-gradient(90deg,#3b2a66,var(--panel));box-shadow:0 0 0 1px var(--accent)}
 .padhelp{font-size:13px;color:var(--mute);margin:0;line-height:1.6}
+/* ---- N64 ---- */
+#n64frame{display:block;border:0;background:#000;border-radius:4px;pointer-events:none}
+body.sys-n64 #gb, body.sys-n64 #ffChip{display:none !important}
+body.sys-n64 #dpad, body.sys-n64 #ab, body.sys-n64 #ss{display:none}
+.n64ctl{display:none}
+body.sys-n64 #n64pad{display:block}
+body:not(.sys-n64) .n64help, body.sys-n64 .gbhelp{display:none}
+#n64pad{position:absolute;inset:0;pointer-events:none}
+#n64pad>*{position:absolute;pointer-events:none}
+.n64b{border:0;color:#fff;font:700 13px system-ui;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.35);opacity:var(--pad-opacity)}
+.n64b.on{filter:brightness(1.4);transform:scale(.93)}
+.shoulder{top:6px;width:84px;height:30px;border-radius:15px;background:#3b3354}
+#n64L{left:16px}#n64R{right:16px}
+#n64stick{left:26px;top:50%;width:132px;height:132px;margin-top:-52px;border-radius:50%;
+  background:radial-gradient(circle,#2f2842 55%,#251f35 56%);box-shadow:inset 0 0 0 2px #3a3150;opacity:var(--pad-opacity)}
+#n64knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+  background:#5a4d7e;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+#n64Z{left:118px;top:50%;margin-top:-100px;width:52px;height:40px;border-radius:12px;background:#4b4068}
+#n64Start{left:50%;top:calc(50% + 128px);transform:translateX(-50%);width:76px;height:30px;border-radius:15px;background:#c0392b;font-size:11px;letter-spacing:.08em}
+#n64face{right:12px;top:50%;width:176px;height:176px;margin-top:-80px}
+.round64{position:absolute;width:62px;height:62px;border-radius:50%;font-size:20px}
+#n64A{left:46px;bottom:0;background:#2f6bd6}
+#n64B{left:0;bottom:58px;background:#2e9e57}
+.cbtn{position:absolute;width:40px;height:40px;border-radius:50%;background:#e2b714;color:#4a3a00;font-size:12px}
+#n64CU{right:44px;top:0}#n64CD{right:44px;top:80px}#n64CL{right:88px;top:40px}#n64CR{right:0;top:40px}
+@media (orientation:landscape) and (max-height:600px){
+  #n64stick{left:calc(22px + var(--safe-l));top:auto;bottom:34px;margin-top:0}
+  #n64Z{left:calc(150px + var(--safe-l));top:auto;bottom:150px;margin-top:0}
+  #n64face{right:calc(10px + var(--safe-r));top:auto;bottom:22px;margin-top:0}
+  #n64L{left:calc(12px + var(--safe-l));top:48px}#n64R{right:calc(12px + var(--safe-r));top:48px}
+  #n64Start{left:auto;top:96px;right:calc(16px + var(--safe-r));bottom:auto;transform:none}
+}
+.tag.n64{color:#fbbf24}
 body.pad-mode #controls .ctl:not(#quick){display:none}
 body.pad-mode #controls{flex:0 0 52px;min-height:52px}
 @media not all and (orientation:landscape) and (max-height:600px){
@@ -167,10 +201,10 @@ body.pad-mode #controls{flex:0 0 52px;min-height:52px}
 <section id="library">
   <div class="brand">
     <img src="icons/icon-192.png" alt="">
-    <div><h1>Pocket GBC</h1><p>Game Boy &amp; Game Boy Color</p></div>
+    <div><h1>Pocket GBC</h1><p>Game Boy, Game Boy Color &amp; N64</p></div>
   </div>
   <div class="drop" id="drop">
-    <div>Pick a <b>.gb</b>, <b>.gbc</b> or <b>.zip</b> ROM from your phone</div>
+    <div>Pick a Game Boy (<b>.gb</b>, <b>.gbc</b>) or N64 (<b>.z64</b>, <b>.n64</b>) ROM, or a <b>.zip</b></div>
     <button class="btn primary" id="pickRom">＋ Open ROM</button>
   </div>
   <div id="resumeCard" class="hidden"></div>
@@ -211,6 +245,21 @@ body.pad-mode #controls{flex:0 0 52px;min-height:52px}
       <div class="round" id="btnB" data-btn="B">B</div>
       <div class="round" id="btnA" data-btn="A">A</div>
     </div>
+    <div class="ctl n64ctl" id="n64pad">
+      <button class="n64b shoulder" data-n64="L" id="n64L">L</button>
+      <button class="n64b shoulder" data-n64="R" id="n64R">R</button>
+      <div id="n64stick"><div id="n64knob"></div></div>
+      <button class="n64b" data-n64="Z" id="n64Z">Z</button>
+      <button class="n64b" data-n64="START" id="n64Start">START</button>
+      <div id="n64face">
+        <button class="n64b round64" data-n64="B" id="n64B">B</button>
+        <button class="n64b round64" data-n64="A" id="n64A">A</button>
+        <button class="n64b cbtn" data-n64="CU" id="n64CU">▲</button>
+        <button class="n64b cbtn" data-n64="CL" id="n64CL">◀</button>
+        <button class="n64b cbtn" data-n64="CR" id="n64CR">▶</button>
+        <button class="n64b cbtn" data-n64="CD" id="n64CD">▼</button>
+      </div>
+    </div>
     <div class="ctl" id="ss">
       <div class="pillWrap"><div class="pill" id="btnSel" data-btn="SELECT"></div>SELECT</div>
       <div class="pillWrap"><div class="pill" id="btnStart" data-btn="START"></div>START</div>
@@ -237,9 +286,12 @@ body.pad-mode #controls{flex:0 0 52px;min-height:52px}
     </div>
 
     <h3>Controller</h3>
-    <p class="padhelp">D-pad / stick · A, B · Menu = Start · View = Select<br>
+    <p class="padhelp gbhelp">D-pad / stick · A, B · Menu = Start · View = Select<br>
     RT hold = fast-forward · RB = toggle fast-forward<br>
     LB = quick save · LT hold = quick load · View + Menu = this menu · B = resume</p>
+    <p class="padhelp n64help">Left stick = stick · D-pad · A = A · X or B = B · Right stick = C buttons<br>
+    LT = Z · RT or RB = R · LB = L · Menu = Start<br>
+    View + LB = quick save · View + RB = quick load · View + Menu = this menu</p>
 
     <h3>Settings</h3>
     <div class="setting"><span>Fast-forward speed</span>
@@ -287,13 +339,27 @@ const $$ = s => [...document.querySelectorAll(s)];
 const DB = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => {
-    const r = indexedDB.open('pocket-gbc', 1);
-    r.onupgradeneeded = () => {
+    const r = indexedDB.open('pocket-gbc', 2);
+    r.onupgradeneeded = ev => {
       const db = r.result;
-      db.createObjectStore('roms', { keyPath: 'id' });
-      const st = db.createObjectStore('states', { keyPath: 'key' });
-      st.createIndex('romId', 'romId');
-      db.createObjectStore('kv');
+      if (ev.oldVersion < 1) {
+        db.createObjectStore('roms', { keyPath: 'id' });
+        const st = db.createObjectStore('states', { keyPath: 'key' });
+        st.createIndex('romId', 'romId');
+        db.createObjectStore('kv');
+      }
+      if (ev.oldVersion < 2) {
+        // v2: ROM bytes live in 'romdata' so listing the library doesn't load every ROM
+        // (an N64 ROM can be 32-64 MB). Move existing ROM bytes over.
+        const rd = db.createObjectStore('romdata');
+        const roms = r.transaction.objectStore('roms');
+        roms.openCursor().onsuccess = e => {
+          const c = e.target.result; if (!c) return;
+          const rec = c.value;
+          if (rec.data) { rd.put(rec.data, rec.id); delete rec.data; c.update(rec); }
+          c.continue();
+        };
+      }
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -315,6 +381,23 @@ const DB = (() => {
     del: (st, k) => tx(st, 'readwrite', s => s.delete(k)),
     all: (st) => tx(st, 'readonly', s => s.getAll()),
     byRom: (romId) => tx('states', 'readonly', s => s.index('romId').getAll(romId)),
+    async putRom(rec, data) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(['roms', 'romdata'], 'readwrite');
+        const meta = Object.assign({}, rec); delete meta.data;
+        t.objectStore('roms').put(meta); t.objectStore('romdata').put(data, rec.id);
+        t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      });
+    },
+    async delRom(id) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(['roms', 'romdata'], 'readwrite');
+        t.objectStore('roms').delete(id); t.objectStore('romdata').delete(id);
+        t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+      });
+    },
   };
 })();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -364,8 +447,8 @@ async function unzipRom(u8) {
     entries.push({ name, method, csize, local });
     off += 46 + nlen + elen + clen;
   }
-  const e = entries.find(e => /\.(gbc|gb|cgb|sgb)$/i.test(e.name));
-  if (!e) throw new Error('No .gb/.gbc file inside the zip');
+  const e = entries.find(e => /\.(gbc|gb|cgb|sgb|z64|n64|v64)$/i.test(e.name));
+  if (!e) throw new Error('No Game Boy or N64 ROM inside the zip');
   const lnl = dv.getUint16(e.local + 26, true), lel = dv.getUint16(e.local + 28, true);
   const data = u8.subarray(e.local + 30 + lnl + lel, e.local + 30 + lnl + lel + e.csize);
   if (e.method === 0) return { name: e.name.split('/').pop(), data: data.slice() };
@@ -374,6 +457,13 @@ async function unzipRom(u8) {
   return { name: e.name.split('/').pop(), data: new Uint8Array(out) };
 }
 
+// N64 ROMs come in three byte orders; the engine handles all of them.
+function n64Format(u8) {
+  if (u8.length < 0x1000) return null;
+  const m = ((u8[0] << 24) | (u8[1] << 16) | (u8[2] << 8) | u8[3]) >>> 0;
+  return m === 0x80371240 ? 'z64' : m === 0x37804012 ? 'v64' : m === 0x40123780 ? 'n64' : null;
+}
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function romHeader(u8) {
   let title = '';
   for (let i = 0x134; i < 0x144 && i < u8.length; i++) { const c = u8[i]; if (c === 0) break; if (c >= 32 && c < 127) title += String.fromCharCode(c); }
@@ -415,6 +505,35 @@ async function saveToPhone(blob, filename) {
   return true;
 }
 
+/* ================= N64 engine: loaded on demand inside an iframe =================
+   Keeps its 512 MB heap and globals away from the Game Boy engine; closing the game
+   removes the frame, which frees all of it. Input is sent from here every frame. */
+const N64 = {
+  frame: null, api: null,
+  async open(rec, data, sram) {
+    this.close();
+    const f = document.createElement('iframe');
+    f.id = 'n64frame'; f.title = 'N64'; f.src = 'n64/frame.html';
+    $('#screenFrame').appendChild(f);
+    this.frame = f;
+    layout();                                    // size the frame to the 4:3 picture
+    await new Promise((res, rej) => { f.onload = res; f.onerror = () => rej(new Error('Could not load the N64 engine')); });
+    const api = this.api = f.contentWindow.n64;
+    api.onSram = d => { if (current && current.id === rec.id) { lastRam = new Uint8Array(d); DB.put('kv', { ram: lastRam, date: Date.now() }, 'sav:' + rec.id).catch(() => {}); } };
+    api.onError = msg => toast('N64 engine error: ' + msg, 3500);
+    const started = new Promise(res => { api.onStarted = res; setTimeout(res, 20000); });
+    await api.start({ rom: data, sram, vbo: isIOS, audio: settings.audio });
+    await started;
+  },
+  close() {
+    if (!this.frame) return;
+    try { this.api && this.api.pause(); } catch (e) {}
+    this.frame.remove(); this.frame = null; this.api = null;
+  },
+};
+const isN64 = () => !!(current && current.system === 'n64');
+async function romData(rec) { return rec.data || await DB.get('romdata', rec.id); }
+
 /* ================= Emulator ================= */
 const canvas = $('#gb');
 let current = null;          // current ROM record
@@ -445,6 +564,7 @@ async function initEmu() {
 }
 
 function applySound() {
+  if (isN64()) return;
   try {
     const ch = WB._getAudioChannels();
     const mute = !settings.audio || (ffOn && settings.ffMute);
@@ -455,6 +575,7 @@ function applySound() {
 async function play() {
   if (!current) return;
   running = true;
+  if (isN64()) { N64.api && N64.api.resume(); $('#pausedOverlay').classList.add('hidden'); return; }
   try { WB.resumeAudioContext(); } catch (e) {}
   await WB.play();
   applySound();
@@ -462,17 +583,19 @@ async function play() {
   $('#pausedOverlay').classList.add('hidden');
 }
 async function pause(showOverlay = true) {
-  await WB.pause();
+  if (isN64()) { N64.api && N64.api.pause(); }
+  else await WB.pause();
   if (showOverlay) $('#pausedOverlay').classList.remove('hidden');
 }
 
 async function toggleAudioEngine() {
   if (!current) return;
+  if (isN64()) { toast('Sound change applies next time you open this game', 2400); return; }
   await queued(async () => {
     const data = await captureState();
     await batterySave();
     await initEmu();
-    await WB.loadROM(current.data.slice());
+    await WB.loadROM((await romData(current)).slice());
     WB.disableDefaultJoypad();
     layout();
     await applyState(data);
@@ -482,16 +605,36 @@ async function toggleAudioEngine() {
 }
 
 async function startGame(rec) {
+  await batterySave();               // flush the previous game's battery save
+  const data = await romData(rec);
+  if (!data) { toast('ROM data missing — please open the file again', 2800); return; }
   showGame();
   $('#gameTitle').textContent = rec.name;
+  ffOn = false; updateFF();
+  if (rec.system === 'n64') {
+    toast('Loading N64…', 8000);
+    if (emuReady) { try { await WB.pause(); } catch (e) {} }
+    current = rec; lastRam = null; running = false;
+    document.body.classList.add('sys-n64');
+    layout();
+    const sav = await DB.get('kv', 'sav:' + rec.id);
+    try { await N64.open(rec, data, sav && sav.ram); }
+    catch (e) { toast(e.message || 'N64 engine failed to start', 3500); return; }
+    running = true;
+    rec.lastPlayed = Date.now();
+    DB.put('roms', rec).catch(() => {});
+    $('#pausedOverlay').classList.add('hidden');
+    toast(rec.name);
+    return;
+  }
+  N64.close();
+  document.body.classList.remove('sys-n64');
   toast('Loading…');
   await initEmu();
-  await batterySave();               // flush previous game's battery RAM
-  ffOn = false; updateFF();
   WB.setSpeed(1);
-  await WB.loadROM(rec.data.slice());
+  await WB.loadROM(data.slice());
   WB.disableDefaultJoypad();          // loadROM re-enables WasmBoy's own joypad, which clobbers ours every frame
-  current = rec; lastRam = null;
+  current = Object.assign({}, rec, { data }); lastRam = null;   // GB keeps its ROM in memory for Reset
   layout();                          // WasmBoy rewrites the canvas style on init
   rec.lastPlayed = Date.now();
   DB.put('roms', rec).catch(() => {});
@@ -500,8 +643,9 @@ async function startGame(rec) {
 }
 
 function setFF(on) {
+  if (isN64()) on = false;           // N64 runs at normal speed only
   ffOn = on; updateFF();
-  if (!current) return;
+  if (!current || isN64()) return;
   WB.setSpeed(on ? settings.ffSpeed : 1);
   applySound();
 }
@@ -531,6 +675,15 @@ function writeWasmBoyRam(header, ram) {
 }
 async function batterySave() {
   if (!current) return;
+  if (isN64()) {
+    // the engine also reports saves as they happen (N64.onSram); this catches anything pending
+    const d = N64.api && N64.api.readSram();
+    if (!d || !d.length) return;
+    let changed = !lastRam || lastRam.length !== d.length;
+    if (!changed) for (let i = 0; i < d.length; i++) if (d[i] !== lastRam[i]) { changed = true; break; }
+    if (changed) { lastRam = new Uint8Array(d); await DB.put('kv', { ram: lastRam, date: Date.now() }, 'sav:' + current.id).catch(() => {}); }
+    return;
+  }
   try {
     const info = await WB._getCartridgeInfo();
     const ram = info && info.RAM;
@@ -548,7 +701,7 @@ setInterval(() => { if (running && !document.hidden) batterySave(); }, 4000);
 
 document.addEventListener('visibilitychange', () => {
   if (!current) return;
-  if (document.hidden) { batterySave(); autoSave(); }
+  if (document.hidden) { if (isN64() && N64.api) N64.api.pause(); batterySave(); autoSave(); }
   else if (running && !menuOpen) { setTimeout(() => play(), 150); }
 });
 window.addEventListener('pagehide', () => batterySave());
@@ -560,10 +713,10 @@ const SLOTS = 4;
 async function _autoSave() {
   if (!current) return;
   const resume = running && !menuOpen && !document.hidden;
-  const thumb = thumbnail();
-  const data = await captureState();          // pauses the core briefly
+  const thumb = await thumbnail();
+  const data = await captureState();          // GB: pauses the core briefly
   await DB.put('kv', { romId: current.id, romName: current.name, date: Date.now(), thumb, data }, 'auto');
-  if (resume) await WB.play();
+  if (resume && !isN64()) await WB.play();
 }
 const autoSave = () => queued(_autoSave);
 setInterval(() => { if (current && running && !menuOpen && !document.hidden) autoSave(); }, 60000);
@@ -577,6 +730,7 @@ async function resumeAuto() {
   toast('Picked up where you left off');
 }
 async function captureState() {
+  if (isN64()) return { n64: new Uint8Array(await N64.api.saveState()) };
   const s = await WB.saveState();          // pauses
   const m = s.wasmboyMemory;
   const data = {
@@ -588,13 +742,14 @@ async function captureState() {
   try { await WB.deleteState(s); } catch (e) {}  // keep WasmBoy's own store clean; we keep ours
   return data;
 }
-function thumbnail() {
+async function thumbnail() {
+  if (isN64()) return N64.api ? await N64.api.thumbnail() : null;
   try { return canvas.toDataURL('image/png'); } catch (e) { return null; }
 }
 // Serialize save/load so double-taps can't overlap inside the emulator core
 let stateQueue = Promise.resolve();
 function queued(fn) {
-  const run = stateQueue.then(fn).catch(e => { console.error(e); toast('Save state error — try again', 2200); if (current && running && !menuOpen) WB.play().catch(() => {}); });
+  const run = stateQueue.then(fn).catch(e => { console.error(e); toast('Save state error — try again', 2200); if (current && running && !menuOpen) play().catch(() => {}); });
   stateQueue = run;
   return run;
 }
@@ -603,7 +758,7 @@ const loadSlot = slot => queued(() => _loadSlot(slot));
 async function _saveSlot(slot) {
   if (!current) return;
   const wasRunning = running && !menuOpen;
-  const thumb = thumbnail();
+  const thumb = await thumbnail();
   const data = await captureState();
   const rec = { key: current.id + ':' + slot, romId: current.id, romName: current.name, slot, date: Date.now(), thumb, data };
   await DB.put('states', rec);
@@ -622,6 +777,11 @@ async function _loadSlot(slot) {
   if (menuOpen) closeMenu(); else await play();
 }
 async function applyState(d) {
+  if (d.n64) {
+    if (!isN64() || !N64.api) throw new Error('This save is for an N64 game');
+    N64.api.loadState(new Uint8Array(d.n64));
+    return;
+  }
   await WB.loadState({
     wasmboyMemory: {
       wasmBoyInternalState: new Uint8Array(d.internal),
@@ -636,13 +796,13 @@ function stateToJSON(rec) {
   return {
     format: 'pocket-gbc-state', version: 1,
     romId: rec.romId, romName: rec.romName, slot: rec.slot, date: rec.date, thumb: rec.thumb,
-    data: { internal: b64(rec.data.internal), palette: b64(rec.data.palette), memory: b64(rec.data.memory), ram: b64(rec.data.ram) }
+    data: Object.fromEntries(Object.entries(rec.data).map(([k, v]) => [k, b64(new Uint8Array(v))]))
   };
 }
 function stateFromJSON(j) {
   return {
     key: j.romId + ':' + j.slot, romId: j.romId, romName: j.romName, slot: j.slot, date: j.date, thumb: j.thumb,
-    data: { internal: unb64(j.data.internal), palette: unb64(j.data.palette), memory: unb64(j.data.memory), ram: unb64(j.data.ram) }
+    data: Object.fromEntries(Object.entries(j.data).map(([k, v]) => [k, unb64(v)]))
   };
 }
 async function exportOne(rec) {
@@ -742,7 +902,47 @@ function hitButton(x, y) {
   }
   return out;
 }
+/* ---- N64 input: combined from touch, keyboard and controller, sent every frame ---- */
+const n64Touch = { keys: {}, x: 0, y: 0 }, n64Kb = {}, n64Pad = { keys: {}, x: 0, y: 0 };
+const N64_ORDER = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'B', 'START', 'Z', 'L', 'R', 'CU', 'CD', 'CL', 'CR'];
+let n64Prev = '';
+function sendN64Input() {
+  if (!N64.api) return;
+  const k = Object.assign({}, n64Pad.keys, n64Kb, n64Touch.keys);
+  let x = n64Touch.x || n64Pad.x, y = n64Touch.y || n64Pad.y;
+  if (n64Kb.SL) x = -1; if (n64Kb.SR) x = 1; if (n64Kb.SU) y = 1; if (n64Kb.SD) y = -1;
+  const bits = N64_ORDER.map(b => (k[b] ? '1' : '0')).join('');
+  if (running && !menuOpen) N64.api.setInput(bits, x, y); else N64.api.setInput('00000000000000', 0, 0);
+  if (bits !== n64Prev) {
+    if (bits.replace(/0/g, '').length > n64Prev.replace(/0/g, '').length) buzz(8);
+    n64Prev = bits;
+    $$('#n64pad [data-n64]').forEach(el => el.classList.toggle('on', !!k[el.dataset.n64]));
+  }
+  const kn = $('#n64knob');
+  kn.style.transform = `translate(${(n64Touch.x || n64Pad.x) * 36}px, ${-(n64Touch.y || n64Pad.y) * 36}px)`;
+}
+function evalN64Touches(list) {
+  n64Touch.keys = {}; n64Touch.x = 0; n64Touch.y = 0;
+  const st = $('#n64stick').getBoundingClientRect();
+  const cx = st.left + st.width / 2, cy = st.top + st.height / 2, R = st.width / 2;
+  for (const t of list) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.closest('#quick, #topbar')) continue;
+    const dx = t.clientX - cx, dy = t.clientY - cy, d = Math.hypot(dx, dy);
+    if (d < R * 1.6) {                                   // analog stick (generous area)
+      const m = Math.min(1, d / (R * 0.85)), a = Math.atan2(dy, dx);
+      const dz = m < 0.12 ? 0 : (m - 0.12) / 0.88;
+      n64Touch.x = Math.cos(a) * dz; n64Touch.y = -Math.sin(a) * dz;
+      continue;
+    }
+    for (const b of $$('#n64pad [data-n64]')) {          // buttons, with a little slop
+      const r = b.getBoundingClientRect(), pad = b.classList.contains('cbtn') ? 6 : 10;
+      if (t.clientX > r.left - pad && t.clientX < r.right + pad && t.clientY > r.top - pad && t.clientY < r.bottom + pad) n64Touch.keys[b.dataset.n64] = true;
+    }
+  }
+}
 function evalTouches(list) {
+  if (isN64()) { evalN64Touches(list); return; }
   for (const k in touchKeys) delete touchKeys[k];
   for (const t of list) {
     const el = document.elementFromPoint(t.clientX, t.clientY);
@@ -776,15 +976,24 @@ window.addEventListener('mouseup', () => { if (mouseDown) { mouseDown = false; e
 // Keyboard
 const KEYMAP = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyW: 'UP', KeyS: 'DOWN', KeyA: 'LEFT', KeyD: 'RIGHT',
   KeyX: 'A', KeyK: 'A', KeyZ: 'B', KeyJ: 'B', Enter: 'START', ShiftLeft: 'SELECT', ShiftRight: 'SELECT', Backspace: 'SELECT' };
+const KEYMAP64 = { ArrowUp: 'SU', ArrowDown: 'SD', ArrowLeft: 'SL', ArrowRight: 'SR', KeyX: 'A', KeyZ: 'B', KeyC: 'B', Enter: 'START',
+  ShiftLeft: 'Z', ShiftRight: 'Z', KeyQ: 'L', KeyE: 'R', KeyI: 'CU', KeyK: 'CD', KeyJ: 'CL', KeyL: 'CR', KeyW: 'UP', KeyS: 'DOWN', KeyA: 'LEFT', KeyD: 'RIGHT' };
 window.addEventListener('keydown', e => {
   if (!current || menuOpen) return;
+  if (isN64()) {
+    if (KEYMAP64[e.code]) { n64Kb[KEYMAP64[e.code]] = true; e.preventDefault(); }
+    else if (e.code === 'F5' || e.code === 'KeyP') { e.preventDefault(); saveSlot(0); }
+    else if (e.code === 'F8') { e.preventDefault(); loadSlot(0); }
+    else if (e.code === 'Escape') openMenu();
+    return;
+  }
   if (KEYMAP[e.code]) { keyKeys[KEYMAP[e.code]] = true; mergeKeys(); e.preventDefault(); }
   else if (e.code === 'Space' && !e.repeat) { setFF(!ffOn); e.preventDefault(); }
   else if (e.code === 'F5' || e.code === 'KeyP') { e.preventDefault(); saveSlot(0); }
   else if (e.code === 'F8' || e.code === 'KeyL') { e.preventDefault(); loadSlot(0); }
   else if (e.code === 'Escape') { openMenu(); }
 });
-window.addEventListener('keyup', e => { if (KEYMAP[e.code]) { keyKeys[KEYMAP[e.code]] = false; mergeKeys(); } });
+window.addEventListener('keyup', e => { if (KEYMAP64[e.code]) delete n64Kb[KEYMAP64[e.code]]; if (KEYMAP[e.code]) { keyKeys[KEYMAP[e.code]] = false; mergeKeys(); } });
 
 // Gamepads (Xbox / Bluetooth controllers, "standard" mapping)
 //  D-pad / left stick = D-pad   A,B = A,B (X=B, Y=A)   Menu = Start   View = Select
@@ -811,8 +1020,31 @@ function updateControllerUI() {
   if (current) layout();
 }
 let touchOverride = false;      // tapping the screen in controller mode brings touch buttons back
+// N64 on an Xbox controller:
+//  left stick = stick · D-pad · A = A · X/B = B · right stick = C buttons · LT = Z · RT/RB = R · LB = L · Menu = Start
+//  View is a modifier: View+LB = quick save, View+RB = quick load, View+Menu (or Xbox button) = app menu
+function pollN64Pad(gp, b, tap) {
+  const k = {}, view = b(8);
+  const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, m = Math.hypot(ax, ay), DZ = 0.15;
+  const sc = m < DZ ? 0 : Math.min(1, (m - DZ) / (1 - DZ)) / (m || 1);
+  if (menuOpen) { if (tap(1) || tap(9) || tap(16)) closeMenu(); n64Pad.keys = {}; n64Pad.x = n64Pad.y = 0; return; }
+  if ((view && tap(9)) || tap(16)) { openMenu(); return; }
+  if (view) {
+    if (tap(4)) { saveSlot(0); gpRumble(gp, 80, 0.5); }
+    if (tap(5)) { loadSlot(0); gpRumble(gp, 120, 0.6); }
+  } else {
+    if (b(0)) k.A = true; if (b(1) || b(2)) k.B = true;
+    if (b(9)) k.START = true; if (b(6)) k.Z = true; if (b(7) || b(5)) k.R = true; if (b(4)) k.L = true;
+  }
+  if (b(12)) k.UP = true; if (b(13)) k.DOWN = true; if (b(14)) k.LEFT = true; if (b(15)) k.RIGHT = true;
+  const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0, CT = 0.5;
+  if (ry < -CT) k.CU = true; if (ry > CT) k.CD = true; if (rx < -CT) k.CL = true; if (rx > CT) k.CR = true;
+  if (!running && (tap(0) || tap(9))) play();
+  n64Pad.keys = k; n64Pad.x = ax * sc; n64Pad.y = -ay * sc;
+}
 function pollGamepads() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  if (isN64() && !gps.some(g => g && g.connected)) { n64Pad.keys = {}; n64Pad.x = n64Pad.y = 0; }
   const before = Object.keys(gpKeys).length;
   for (const k in gpKeys) delete gpKeys[k];
   let n = 0, rtNow = false;
@@ -821,6 +1053,7 @@ function pollGamepads() {
     const prev = gpPrev[gp.index] || [];
     const b = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
     const tap = i => b(i) && !prev[i];                    // pressed this frame
+    if (isN64()) { pollN64Pad(gp, b, tap); gpPrev[gp.index] = gp.buttons.map(x => x.pressed || x.value > 0.5); continue; }
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, DZ = 0.45;
     const swap = settings.padSwap;                       // positional: bottom = B, right = A
     if (b(0) || b(3)) gpKeys[swap ? 'B' : 'A'] = true;
@@ -850,11 +1083,12 @@ function pollGamepads() {
     }
     gpPrev[gp.index] = gp.buttons.map(x => x.pressed || x.value > 0.5);
   }
-  // RT = hold-to-fast-forward
-  if (rtNow !== rtFF) { rtFF = rtNow; if (current && !menuOpen) setFF(rtNow); }
+  // RT = hold-to-fast-forward (Game Boy only)
+  if (rtNow !== rtFF) { rtFF = rtNow; if (current && !menuOpen && !isN64()) setFF(rtNow); }
   if (n !== gpCount) updateControllerUI();
   if (n || before) mergeKeys();                          // also clears keys if a controller vanished mid-press
-  if (current && running && !menuOpen) WB.setJoypadState(pad);   // keep the core in sync every frame
+  if (isN64()) sendN64Input();
+  else if (current && running && !menuOpen) WB.setJoypadState(pad);   // keep the core in sync every frame
   requestAnimationFrame(pollGamepads);
 }
 requestAnimationFrame(pollGamepads);
@@ -875,21 +1109,26 @@ $('#qlBtn').addEventListener('click', () => loadSlot(0));
 function layout() {
   const land = matchMedia('(orientation:landscape) and (max-height:600px)').matches;
   const vw = window.innerWidth, vh = window.innerHeight;
+  const AR = isN64() ? 4 / 3 : 160 / 144;
   let w, h;
-  if (land) { h = vh; w = h * 160 / 144; const cap = document.body.classList.contains('pad-mode') ? 0.95 : 0.62; if (w > vw * cap) { w = vw * cap; h = w * 144 / 160; } }
+  if (land) { h = vh; w = h * AR; const cap = document.body.classList.contains('pad-mode') ? 0.95 : (isN64() ? 0.56 : 0.62); if (w > vw * cap) { w = vw * cap; h = w / AR; } }
   else {
     const padMode = document.body.classList.contains('pad-mode');
-    const maxW = Math.min(vw - 28, padMode ? 1100 : 640), maxH = padMode ? vh - 130 : vh * 0.5;
-    w = maxW; h = w * 144 / 160; if (h > maxH) { h = maxH; w = h * 160 / 144; }
+    const maxW = Math.min(vw - 28, padMode ? 1100 : 640), maxH = padMode ? vh - 130 : vh * (isN64() ? 0.42 : 0.5);
+    w = maxW; h = w / AR; if (h > maxH) { h = maxH; w = h * AR; }
   }
-  canvas.style.cssText = `width:${Math.round(w)}px;height:${Math.round(h)}px;image-rendering:pixelated;display:block`;
+  const css = `width:${Math.round(w)}px;height:${Math.round(h)}px;display:block`;
+  if (isN64()) { if (N64.frame) N64.frame.style.cssText = css; else { const f = $('#n64frame'); if (f) f.style.cssText = css; } }
+  else canvas.style.cssText = css + ';image-rendering:pixelated';
   // shrink controls on short portrait screens
   const c = $('#controls');
   if (!land) {
     const avail = c.getBoundingClientRect().height;
     const k = Math.max(0.72, Math.min(1.15, avail / 300, vw / 380));
     $('#dpad').style.scale = k; $('#ab').style.scale = k;
-  } else { $('#dpad').style.scale = ''; $('#ab').style.scale = ''; }
+    const k64 = Math.max(0.7, Math.min(1.1, avail / 330, vw / 390));
+    ['#n64stick', '#n64face', '#n64Z'].forEach(id => $(id).style.scale = k64);
+  } else { $('#dpad').style.scale = ''; $('#ab').style.scale = ''; ['#n64stick', '#n64face', '#n64Z'].forEach(id => $(id).style.scale = ''); }
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 200));
@@ -961,6 +1200,7 @@ matchMedia('(orientation:landscape)').addEventListener('change', () => { applyOp
 $('#resetBtn').onclick = async () => {
   if (!(await ask('Reset the game? Progress since your last save will be lost.', 'Reset'))) return;
   await batterySave();
+  if (isN64()) { N64.api && N64.api.reset(); closeMenu(); return; }
   await WB.loadROM(current.data.slice());
   WB.disableDefaultJoypad();
   lastRam = null;
@@ -971,6 +1211,9 @@ $('#quitBtn').onclick = async () => {
   await autoSave();
   $('#menu').classList.add('hidden'); menuOpen = false;
   await pause(false); running = false; setFF(false);
+  if (isN64()) N64.close();            // frees the N64 engine's memory
+  document.body.classList.remove('sys-n64');
+  current = null;
   showLibrary();
 };
 $('#exportStates').onclick = () => exportBundle([current.id]);
@@ -978,7 +1221,7 @@ $('#exportSav').onclick = async () => {
   await batterySave();
   const sav = await DB.get('kv', 'sav:' + current.id);
   if (!sav) { toast('This game has no battery save yet'); return; }
-  await saveToPhone(new Blob([sav.ram], { type: 'application/octet-stream' }), safeName(current.name) + '.sav');
+  await saveToPhone(new Blob([sav.ram], { type: 'application/octet-stream' }), safeName(current.name) + (isN64() ? '_n64' : '') + '.sav');
 };
 $('#importState').onclick = () => $('#stateInput').click();
 $('#importStateLib').onclick = () => $('#stateInput').click();
@@ -988,6 +1231,7 @@ $('#stateInput').onchange = e => { const f = e.target.files[0]; e.target.value =
 /* FPS tag */
 setInterval(() => {
   if (!settings.fps || !current) return;
+  if (isN64()) { $('#fpsTag').textContent = 'N64'; return; }
   $('#fpsTag').textContent = Math.round(WB.getFPS()) + ' fps' + (ffOn ? ' · ' + settings.ffSpeed + '×' : '');
 }, 500);
 
@@ -1015,15 +1259,16 @@ async function renderLibrary() {
     const thumb = st[0] && st[0].thumb;
     const el = document.createElement('div'); el.className = 'game';
     el.innerHTML = `
-      <div class="art">${thumb ? `<img src="${thumb}" alt="">` : (r.isColor ? 'GBC' : 'GB')}</div>
+      <div class="art">${thumb ? `<img src="${thumb}" alt="">` : (r.system === 'n64' ? 'N64' : r.isColor ? 'GBC' : 'GB')}</div>
       <div class="info"><div class="name"></div>
-        <div class="sub"><span class="tag">${r.isColor ? 'COLOR' : 'GB'}</span>${st.length} save${st.length === 1 ? '' : 's'}${r.lastPlayed ? ' · ' + fmtDate(r.lastPlayed) : ''}</div></div>
+        <div class="sub"><span class="tag${r.system === 'n64' ? ' n64' : ''}">${r.system === 'n64' ? 'N64' : r.isColor ? 'COLOR' : 'GB'}</span>${st.length} save${st.length === 1 ? '' : 's'}${r.lastPlayed ? ' · ' + fmtDate(r.lastPlayed) : ''}</div></div>
       <button class="x" title="Remove">✕</button>`;
     el.querySelector('.name').textContent = r.name;
     el.onclick = e => { if (!e.target.closest('.x')) startGame(r); };
     el.querySelector('.x').onclick = async () => {
       if (!(await ask(`Remove "${r.name}" and its save states from this device?`, 'Remove'))) return;
-      await DB.del('roms', r.id);
+      await DB.delRom(r.id);
+      await DB.del('kv', 'sav:' + r.id).catch(() => {});
       for (const s of st) await DB.del('states', s.key);
       if (auto && auto.romId === r.id) await DB.del('kv', 'auto');
       renderLibrary();
@@ -1035,14 +1280,16 @@ async function renderLibrary() {
 async function addRomFile(file) {
   try {
     let data = await readFile(file), name = file.name;
-    if (/\.zip$/i.test(name) || (data[0] === 0x50 && data[1] === 0x4b)) { const z = await unzipRom(data); data = z.data; name = z.name; }
-    if (data.length < 0x150) throw new Error('That file is too small to be a Game Boy ROM');
+    if (/\.zip$/i.test(name) || (data[0] === 0x50 && data[1] === 0x4b)) { toast('Unzipping…', 4000); const z = await unzipRom(data); data = z.data; name = z.name; }
+    const n64 = n64Format(data) || (/\.(z64|n64|v64)$/i.test(name) ? 'n64' : null);
+    if (!n64 && data.length < 0x150) throw new Error('That file is too small to be a Game Boy ROM');
     const id = await hashBytes(data);
-    const h = romHeader(data);
     let rec = await DB.get('roms', id);
     if (!rec) {
-      rec = { id, name: name.replace(/\.(gbc|gb|cgb|sgb)$/i, '') || h.headerTitle || 'Game', headerTitle: h.headerTitle, isColor: h.isColor, size: data.length, added: Date.now(), data };
-      await DB.put('roms', rec);
+      const base = name.replace(/\.(gbc|gb|cgb|sgb|z64|n64|v64)$/i, '');
+      if (n64) rec = { id, system: 'n64', name: base || 'N64 game', size: data.length, added: Date.now() };
+      else { const h = romHeader(data); rec = { id, system: 'gb', name: base || h.headerTitle || 'Game', headerTitle: h.headerTitle, isColor: h.isColor, size: data.length, added: Date.now() }; }
+      await DB.putRom(rec, data);
     }
     await startGame(rec);
   } catch (e) { toast(e.message || 'Could not open that file', 2800); }

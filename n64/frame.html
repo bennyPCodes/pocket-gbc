@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket GBC · N64</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  /* the engine sets a fixed pixel size on the canvas; keep it filling the frame */
+  canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; image-rendering: auto; }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="640" height="480"></canvas>
+<script>
+'use strict';
+/*
+ * Thin host for the N64Wasm engine (MIT, Neil Barkhina; core: ParaLLEl/mupen64plus).
+ * Runs inside an iframe so its 512 MB heap and globals (Module, FS, myApp) are isolated
+ * from the Game Boy engine, and so closing the game frees everything at once.
+ * The parent page drives it through window.n64.
+ */
+
+// The engine reads gamepads itself via SDL when it sees one, which would bypass our
+// mapping. Hide them: the parent polls the real controller and sends input below.
+try { Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true }); } catch (e) {}
+
+const canvas = document.getElementById('canvas');
+// Keep the last drawn frame readable so save-state thumbnails aren't blank.
+(() => {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    if (this === canvas && /webgl/.test(type)) attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
+    return orig.call(this, type, attrs);
+  };
+})();
+// Current input, written by the parent every frame.
+// buttons: 14 chars, order = Up Down Left Right A B Start Z L R C-Up C-Down C-Left C-Right
+const input = { buttons: '00000000000000', x: '0', y: '0' };
+let sendControls = null;
+let pendingSave = null;
+const thumbRequests = [];
+let started = false, paused = false;
+
+// Callbacks the compiled engine calls by name.
+window.myApp = {
+  rivetsData: {
+    useZasCMobile: false,
+    inputController: {
+      updateMobileControls() { if (sendControls) sendControls(input.buttons, input.x, input.y); }
+    }
+  },
+  sendMobileControls(b, x, y) { if (sendControls) sendControls(b, x, y); },
+  SaveStateEvent() {
+    try {
+      const data = FS.readFile('/savestate.gz');
+      if (pendingSave) { pendingSave.resolve(data.slice()); pendingSave = null; }
+    } catch (e) { if (pendingSave) { pendingSave.reject(e); pendingSave = null; } }
+  },
+  ExportEepEvent() {}, ExportSraEvent() {}, ExportFlaEvent() {},
+  localCallback() {}, loadCloud() {}, saveCloud() {}, fullscreen() {},
+};
+
+let resolveReady;
+const ready = new Promise(r => (resolveReady = r));
+
+window.Module = {
+  canvas,
+  locateFile: p => p,
+  print(text) {
+    // The engine prints this whenever the game writes its battery save (SRAM/EEPROM/Flash)
+    if (text.includes('writing game.savememory')) {
+      setTimeout(() => {
+        try { const d = FS.readFile('/game.savememory'); api.onSram && api.onSram(d.slice()); } catch (e) {}
+      }, 100);
+    }
+    if (text.includes('Starting R4300 emulator')) api.onStarted && api.onStarted();
+  },
+  printErr(text) { if (!/warning|^\s*$/i.test(text)) console.warn('[n64]', text); },
+  onRuntimeInitialized() { resolveReady(); },
+  // Runs right after each engine frame, while the WebGL buffer still holds the picture
+  postMainLoop() {
+    if (!thumbRequests.length) return;
+    const reqs = thumbRequests.splice(0);
+    for (const { w, res } of reqs) {
+      try {
+        const h = Math.round(w * canvas.height / canvas.width);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', 0.8));
+      } catch (e) { res(null); }
+    }
+  },
+  onAbort(what) { api.onError && api.onError(String(what)); },
+};
+
+function configText(opts) {
+  const L = [];
+  // gamepad mappings (unused: gamepads are hidden from the engine, but the file needs them)
+  [12, 13, 14, 15, 0, 2, 9, 4, 6, 5, 11, -1, -1, -1, -1].forEach(v => L.push(v));
+  // keyboard mappings (unused for the same reason)
+  ['b', 'n', 'y', 'h', 'Enter', 'i', 'k', 'j', 'l', 'a', 'q', 'e', 's', 'd', '`',
+   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach(v => L.push(v));
+  L.push(0, 0, 0);                 // no imported .eep/.sra/.fla files
+  L.push(0);                       // show FPS
+  L.push(0);                       // swap sticks
+  L.push(1);                       // disable audio sync: engine paces itself, sound optional
+  L.push(0, 0, 0);                 // invert Y for players 2-4
+  L.push(1);                       // "mobile mode": take input from sendControls
+  L.push(0);                       // software renderer
+  L.push(0);                       // mouse mode
+  L.push(opts.vbo ? 1 : 0);        // vertex buffers (needed on iOS)
+  L.push(0);                       // rice plugin
+  return L.join('\r\n') + '\r\n';
+}
+
+// ---- optional sound (off unless the parent asks) ----
+let audioCtx = null;
+function startAudio() {
+  if (audioCtx) return;
+  const SIZE = 1024;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive', sampleRate: 44100 });
+  const ring = new Int16Array(Module.HEAP16.buffer, Module._neilGetSoundBufferResampledAddress(), 64000);
+  let readPos = 0;
+  const node = audioCtx.createScriptProcessor(SIZE, 2, 2);
+  node.onaudioprocess = e => {
+    const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+    const writePos = Module._neilGetAudioWritePosition();
+    for (let i = 0; i < SIZE; i++) {
+      if (!paused && readPos !== writePos) {
+        L[i] = ring[readPos] / 32768; R[i] = ring[readPos + 1] / 32768;
+        readPos += 2; if (readPos === 64000) readPos = 0;
+      } else { L[i] = 0; R[i] = 0; }
+    }
+  };
+  const gain = audioCtx.createGain(); gain.gain.value = 0.5;
+  node.connect(gain); gain.connect(audioCtx.destination);
+}
+
+const api = window.n64 = {
+  ready,
+  onSram: null, onStarted: null, onError: null,
+
+  // rom: Uint8Array; sram: Uint8Array|null (battery save from a previous session)
+  async start({ rom, sram, vbo, audio }) {
+    await ready;
+    if (started) throw new Error('already started');
+    const assets = new Uint8Array(await (await fetch('assets.zip')).arrayBuffer());
+    FS.writeFile('assets.zip', assets);
+    FS.writeFile('custom.v64', rom);
+    if (sram && sram.length) FS.writeFile('/game.savememory', sram);
+    FS.writeFile('config.txt', configText({ vbo }));
+    FS.writeFile('cheat.txt', '');
+    Module.callMain(['custom.v64']);
+    sendControls = Module.cwrap('neil_send_mobile_controls', null, ['string', 'string', 'string']);
+    started = true;
+    if (audio) try { startAudio(); } catch (e) {}
+  },
+
+  setInput(buttons, x, y) {
+    input.buttons = buttons;
+    input.x = (Math.round(x * 1000) / 1000).toString();
+    input.y = (Math.round(y * 1000) / 1000).toString();
+  },
+
+  saveState() {
+    return new Promise((resolve, reject) => {
+      if (!started) return reject(new Error('not running'));
+      pendingSave = { resolve, reject };
+      Module._neil_serialize();                         // engine calls SaveStateEvent when done
+      setTimeout(() => { if (pendingSave) { pendingSave.reject(new Error('save timed out')); pendingSave = null; } }, 8000);
+    });
+  },
+
+  loadState(data) {
+    FS.writeFile('/savestate.gz', data);
+    Module._neil_unserialize();
+  },
+
+  readSram() { try { return FS.readFile('/game.savememory').slice(); } catch (e) { return null; } },
+
+  // Grab the frame the engine just drew (WebGL clears its buffer after compositing,
+  // so read it in the next animation frame, right after the engine's own draw).
+  thumbnail(w = 160) {
+    return new Promise(res => { thumbRequests.push({ w, res }); Module.postMainLoop(); });
+  },
+
+  pause() { if (started && !paused) { paused = true; Module.pauseMainLoop(); if (audioCtx) audioCtx.suspend(); } },
+  resume() { if (started && paused) { paused = false; Module.resumeMainLoop(); if (audioCtx) audioCtx.resume(); } },
+  reset() { if (started) Module._neil_reset(); },
+  get running() { return started && !paused; },
+};
+
+const s = document.createElement('script');
+s.src = 'n64wasm.js';
+s.onerror = () => api.onError && api.onError('Could not load the N64 engine');
+document.head.appendChild(s);
+</script>
+</body>
+</html>
